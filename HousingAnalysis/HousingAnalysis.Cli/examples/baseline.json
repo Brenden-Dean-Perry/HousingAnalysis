@@ -1,0 +1,43 @@
+{
+  "name": "Baseline: $900K home, 20% down, 10-year horizon",
+  "purchase": {
+    "homePrice": 900000,
+    "downPaymentPct": 20,
+    "mortgageRatePctAnnual": 6.75,
+    "mortgageTermYears": 30,
+    "closingCostsPctOfPrice": 2.5,
+    "propertyTaxRatePctAnnual": 1.1,
+    "homeInsuranceAnnual": 2400,
+    "hoaMonthly": 0,
+    "maintenancePctOfValueAnnual": 1.0,
+    "homeAppreciationPctAnnual": 3.5,
+    "sellingCostsPctOfPrice": 6.0,
+    "oneTimeImprovements": []
+  },
+  "rent": {
+    "startingMonthlyRent": 3800,
+    "annualRentIncreasePct": 3.5,
+    "rentersInsuranceMonthly": 20
+  },
+  "investment": {
+    "expectedNominalReturnPctAnnual": 7.0,
+    "dividendYieldPctAnnual": 1.5,
+    "longTermCapGainsRatePct": 15.0
+  },
+  "tax": {
+    "filingStatus": "marriedFilingJointly",
+    "marginalFederalRatePct": 24.0,
+    "marginalStateRatePct": 5.0,
+    "standardDeduction": 29200,
+    "saltCap": 10000,
+    "stateIncomeTaxAnnual": 8000
+  },
+  "horizon": {
+    "analysisYears": 10,
+    "sellAtHorizon": true
+  },
+  "general": {
+    "startingLiquidCapital": 250000,
+    "inflationPctAnnual": 2.5
+  }
+}

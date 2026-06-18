@@ -1,0 +1,45 @@
+{
+  "name": "Low down payment: $900K home, 10% down with PMI, 10-year horizon",
+  "purchase": {
+    "homePrice": 900000,
+    "downPaymentPct": 10,
+    "mortgageRatePctAnnual": 6.75,
+    "mortgageTermYears": 30,
+    "closingCostsPctOfPrice": 2.5,
+    "propertyTaxRatePctAnnual": 1.1,
+    "homeInsuranceAnnual": 2400,
+    "hoaMonthly": 0,
+    "maintenancePctOfValueAnnual": 1.0,
+    "homeAppreciationPctAnnual": 3.5,
+    "sellingCostsPctOfPrice": 6.0,
+    "pmiAnnualRatePct": 0.6,
+    "pmiCancelLtvPct": 78.0,
+    "oneTimeImprovements": []
+  },
+  "rent": {
+    "startingMonthlyRent": 3800,
+    "annualRentIncreasePct": 3.5,
+    "rentersInsuranceMonthly": 20
+  },
+  "investment": {
+    "expectedNominalReturnPctAnnual": 7.0,
+    "dividendYieldPctAnnual": 1.5,
+    "longTermCapGainsRatePct": 15.0
+  },
+  "tax": {
+    "filingStatus": "marriedFilingJointly",
+    "marginalFederalRatePct": 24.0,
+    "marginalStateRatePct": 5.0,
+    "standardDeduction": 29200,
+    "saltCap": 10000,
+    "stateIncomeTaxAnnual": 8000
+  },
+  "horizon": {
+    "analysisYears": 10,
+    "sellAtHorizon": true
+  },
+  "general": {
+    "startingLiquidCapital": 250000,
+    "inflationPctAnnual": 2.5
+  }
+}

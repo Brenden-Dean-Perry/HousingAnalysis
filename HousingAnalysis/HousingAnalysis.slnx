@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="HousingAnalysis.Engine/HousingAnalysis.Engine.csproj" />
+  <Project Path="HousingAnalysis.Cli/HousingAnalysis.Cli.csproj" />
+  <Project Path="HousingAnalysis.Tests/HousingAnalysis.Tests.csproj" />
+</Solution>
