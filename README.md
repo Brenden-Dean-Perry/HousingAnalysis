@@ -341,16 +341,6 @@ dollar figures, so any change that alters the numbers fails loudly — useful wh
 tests cover amortization, the tax calculator, PMI cancellation, the §121 exclusion, dividend drag,
 and sensitivity-sweep monotonicity.
 
-## Roadmap
-
-Natural next steps, roughly in order of value:
-
-- **Analytical depth** — 2-D sensitivity grids (heatmaps), multi-scenario side-by-side comparison,
-  and a real-dollar (inflation-adjusted) view using the existing inflation input.
-- **Monte Carlo** — stochastic stock returns and home appreciation with P10/P50/P90 outcomes and a
-  probability-of-buyer-wins, instead of single point estimates.
-- **Visualization** — HTML/SVG reports with wealth-over-time curves and sweep heatmaps.
-
 ## License
 
 [MIT](LICENSE).

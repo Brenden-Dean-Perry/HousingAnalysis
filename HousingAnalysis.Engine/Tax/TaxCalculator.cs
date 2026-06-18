@@ -53,7 +53,7 @@ public static class TaxCalculator
         var deductibleSalt = Math.Min(propertyTaxYtd + tax.StateIncomeTaxAnnual, tax.SaltCap);
         var itemizedTotal = mortgageInterestYtd + deductibleSalt;
         var excessOverStandard = Math.Max(0m, itemizedTotal - tax.StandardDeduction);
-        var marginalBenefit = excessOverStandard * (decimal)(tax.MarginalFederalRatePct / 100.0);
+        var marginalBenefit = excessOverStandard * Percent.ToFraction(tax.MarginalFederalRatePct);
 
         return new AnnualTaxResult(
             mortgageInterestYtd,
@@ -82,8 +82,8 @@ public static class TaxCalculator
         double marginalStateRatePct)
     {
         if (balance <= 0m || dividendYieldPctAnnual <= 0) return 0m;
-        var combinedRate = (marginalFederalRatePct + marginalStateRatePct) / 100.0;
-        var drag = (decimal)(dividendYieldPctAnnual / 100.0) * balance * (decimal)combinedRate;
+        var combinedRate = Percent.ToFraction(marginalFederalRatePct + marginalStateRatePct);
+        var drag = Percent.ToFraction(dividendYieldPctAnnual) * balance * combinedRate;
         return Money.Round(drag);
     }
 }

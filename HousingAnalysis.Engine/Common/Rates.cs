@@ -28,5 +28,5 @@ public static class Rates
     /// </summary>
     /// <param name="annualPct">Annual rate as a percentage (e.g. <c>1.1</c> = 1.1%).</param>
     public static decimal MonthlyStraightLine(double annualPct) =>
-        (decimal)(annualPct / 100.0 / 12.0);
+        Percent.ToFraction(annualPct) / 12m;
 }

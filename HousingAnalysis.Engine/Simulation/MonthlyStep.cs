@@ -124,5 +124,5 @@ internal static class MonthlyStep
     /// Applies the annual rent escalator. Called at each lease anniversary (months 13, 25, …).
     /// </summary>
     public static decimal EscalateRent(decimal currentRent, double annualIncreasePct) =>
-        Money.Round(currentRent * (1m + (decimal)(annualIncreasePct / 100.0)));
+        Money.Round(currentRent * (1m + Percent.ToFraction(annualIncreasePct)));
 }

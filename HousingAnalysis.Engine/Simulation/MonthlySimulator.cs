@@ -43,7 +43,7 @@ public static class MonthlySimulator
         var improvementsByMonth = s.Purchase.OneTimeImprovements
             .GroupBy(i => i.Month)
             .ToDictionary(g => g.Key, g => g.Sum(i => i.Amount));
-        var sellingCostFactor = 1m - (decimal)(s.Purchase.SellingCostsPctOfPrice / 100.0);
+        var sellingCostFactor = s.Purchase.SellingCostFactor;
 
         var homeValue = s.Purchase.HomePrice;
         var buyerSide = s.General.StartingLiquidCapital - s.DownPaymentAmount - s.ClosingCostsAmount;

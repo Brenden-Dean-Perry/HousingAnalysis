@@ -94,16 +94,14 @@ public sealed record SimulationResult
         var buyerContribTotal = initialBuyerSide + buyerContrib;
         var renterContribTotal = initialRenterSide + renterContrib;
 
-        var capGainsRate = (decimal)(inputs.Investment.LongTermCapGainsRatePct / 100.0);
+        var capGainsRate = Percent.ToFraction(inputs.Investment.LongTermCapGainsRatePct);
         var buyerInvAfterTax = AfterCapGains(last.BuyerSideInvestment, buyerContribTotal, capGainsRate);
         var renterInvAfterTax = AfterCapGains(last.RenterSideInvestment, renterContribTotal, capGainsRate);
 
         // Home sale: apply selling cost haircut, then §121 cap-gains math. If the user
         // chose "stay forever" (SellAtHorizon=false), skip the sale entirely (no costs, no tax).
         var sellAtHorizon = inputs.Horizon.SellAtHorizon;
-        var sellingFactor = sellAtHorizon
-            ? 1m - (decimal)(inputs.Purchase.SellingCostsPctOfPrice / 100.0)
-            : 1m;
+        var sellingFactor = sellAtHorizon ? inputs.Purchase.SellingCostFactor : 1m;
         var saleProceeds = Money.Round(last.HomeValueEnd * sellingFactor);
 
         var realizedGain = 0m;
@@ -141,7 +139,7 @@ public sealed record SimulationResult
             m.MortgageInterest + m.PropertyTax + m.HomeInsurance + m.Hoa + m.Maintenance + m.Pmi + m.OneTimeImprovement - m.TaxBenefitCredited);
         unrecoverable += inputs.ClosingCostsAmount;
         if (sellAtHorizon)
-            unrecoverable += Money.Round(last.HomeValueEnd * (decimal)(inputs.Purchase.SellingCostsPctOfPrice / 100.0)) + homeCapGainsTax;
+            unrecoverable += Money.Round(last.HomeValueEnd * Percent.ToFraction(inputs.Purchase.SellingCostsPctOfPrice)) + homeCapGainsTax;
 
         return new SimulationResult
         {

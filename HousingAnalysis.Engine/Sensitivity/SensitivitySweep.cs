@@ -30,25 +30,8 @@ public static class SensitivitySweep
         Expression<Func<ScenarioInputs, double>> target,
         double from, double to, double step)
     {
-        if (step <= 0) throw new ArgumentOutOfRangeException(nameof(step));
-        if (to < from) throw new ArgumentException("'to' must be >= 'from'.");
-
         var path = ExtractPath(target);
-        var points = new List<SensitivityPoint>();
-
-        for (var v = from; v <= to + step * 1e-9; v += step)
-        {
-            var modified = SetDoubleValue(baseline, path, v);
-            var sim = ScenarioRunner.Run(modified);
-            points.Add(new SensitivityPoint(
-                v,
-                sim.BuyerFinalNetWealth,
-                sim.RenterFinalNetWealth,
-                sim.FinalDelta,
-                sim.BreakEvenMonth));
-        }
-
-        return new SensitivityResult(string.Join('.', path), points);
+        return RunSweep(baseline, path, string.Join('.', path), from, to, step);
     }
 
     /// <summary>
@@ -61,16 +44,28 @@ public static class SensitivitySweep
         string dottedPath,
         double from, double to, double step)
     {
-        if (step <= 0) throw new ArgumentOutOfRangeException(nameof(step));
-        if (to < from) throw new ArgumentException("'to' must be >= 'from'.");
-
         var path = dottedPath.Split('.', StringSplitOptions.RemoveEmptyEntries);
-        var points = new List<SensitivityPoint>();
+        return RunSweep(baseline, path, dottedPath, from, to, step);
+    }
 
+    /// <summary>
+    /// Shared sweep engine for both public entry points. Iterates <paramref name="from"/>→
+    /// <paramref name="to"/> in <paramref name="step"/> increments, overriding the input at
+    /// <paramref name="path"/> each time and running a full simulation.
+    /// </summary>
+    /// <param name="label">Display label for the resulting <see cref="SensitivityResult.VariablePath"/>.</param>
+    private static SensitivityResult RunSweep(
+        ScenarioInputs baseline,
+        IReadOnlyList<string> path,
+        string label,
+        double from, double to, double step)
+    {
+        ValidateRange(from, to, step);
+
+        var points = new List<SensitivityPoint>();
         for (var v = from; v <= to + step * 1e-9; v += step)
         {
-            var modified = SetDoubleValue(baseline, path, v);
-            var sim = ScenarioRunner.Run(modified);
+            var sim = ScenarioRunner.Run(SetDoubleValue(baseline, path, v));
             points.Add(new SensitivityPoint(
                 v,
                 sim.BuyerFinalNetWealth,
@@ -79,7 +74,13 @@ public static class SensitivitySweep
                 sim.BreakEvenMonth));
         }
 
-        return new SensitivityResult(dottedPath, points);
+        return new SensitivityResult(label, points);
+    }
+
+    private static void ValidateRange(double from, double to, double step)
+    {
+        if (step <= 0) throw new ArgumentOutOfRangeException(nameof(step));
+        if (to < from) throw new ArgumentException("'to' must be >= 'from'.");
     }
 
     /// <summary>

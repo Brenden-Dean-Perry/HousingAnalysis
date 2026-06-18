@@ -1,3 +1,5 @@
+using HousingAnalysis.Engine.Common;
+
 namespace HousingAnalysis.Engine.Inputs;
 
 /// <summary>
@@ -73,6 +75,12 @@ public sealed record PurchaseInputs
     /// not the current marked-to-market value.
     /// </summary>
     public double PmiCancelLtvPct { get; init; } = 78.0;
+
+    /// <summary>
+    /// Fraction of the sale price the seller keeps after selling costs:
+    /// <c>1 − SellingCostsPctOfPrice/100</c>. Multiply a home value by this to get net sale proceeds.
+    /// </summary>
+    public decimal SellingCostFactor => 1m - Percent.ToFraction(SellingCostsPctOfPrice);
 
     /// <summary>Appends any validation errors for this record into <paramref name="errors"/>.</summary>
     public void Validate(List<string> errors)
