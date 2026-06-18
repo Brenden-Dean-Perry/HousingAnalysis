@@ -3,8 +3,14 @@ using HousingAnalysis.Engine.Simulation;
 
 namespace HousingAnalysis.Cli.Output;
 
+/// <summary>
+/// Single source of truth for the column layouts used to render the monthly ledger
+/// and the annual summary. <see cref="ConsoleTableRenderer"/> and <see cref="CsvExporter"/>
+/// both consume these lists, so adding or renaming a column is one edit, not four.
+/// </summary>
 public static class LedgerColumns
 {
+    /// <summary>Columns for <see cref="MonthlyLedgerRow"/>.</summary>
     public static readonly IReadOnlyList<Column<MonthlyLedgerRow>> Monthly =
     [
         Column.Int<MonthlyLedgerRow>("Mo", m => m.Month),
@@ -40,6 +46,7 @@ public static class LedgerColumns
         Column.Money<MonthlyLedgerRow>("CumRenter", m => m.CumulativeRenterOutflow),
     ];
 
+    /// <summary>Columns for <see cref="AnnualSummaryRow"/>.</summary>
     public static readonly IReadOnlyList<Column<AnnualSummaryRow>> Annual =
     [
         Column.Int<AnnualSummaryRow>("Yr", a => a.Year),

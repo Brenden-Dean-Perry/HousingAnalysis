@@ -5,8 +5,26 @@ using HousingAnalysis.Engine.Scenarios;
 
 namespace HousingAnalysis.Engine.Sensitivity;
 
+/// <summary>
+/// Runs a 1-D sensitivity sweep: holds the baseline scenario fixed and varies one
+/// numeric input across a range, returning the simulated outcome at each step.
+/// </summary>
+/// <remarks>
+/// Two overloads pick the variable to vary. <see cref="Sweep"/> uses a strongly-typed
+/// expression so refactoring tools follow renames; <see cref="SweepByPath"/> uses a
+/// dotted string path so the CLI can wire it from a command-line argument.
+/// </remarks>
 public static class SensitivitySweep
 {
+    /// <summary>
+    /// Sweeps a typed input field across <c>[from, to]</c> in steps of <paramref name="step"/>,
+    /// running a simulation for each value.
+    /// </summary>
+    /// <param name="baseline">Baseline scenario; left unmodified.</param>
+    /// <param name="target">Property-access expression identifying which double field to vary, e.g. <c>s => s.Investment.ExpectedNominalReturnPctAnnual</c>.</param>
+    /// <param name="from">Inclusive start value.</param>
+    /// <param name="to">Inclusive end value (a small epsilon is allowed to handle floating-point drift).</param>
+    /// <param name="step">Increment per iteration. Must be positive.</param>
     public static SensitivityResult Sweep(
         ScenarioInputs baseline,
         Expression<Func<ScenarioInputs, double>> target,
@@ -33,6 +51,11 @@ public static class SensitivitySweep
         return new SensitivityResult(string.Join('.', path), points);
     }
 
+    /// <summary>
+    /// String-path variant of <see cref="Sweep"/>. The path is dotted property names
+    /// from <see cref="ScenarioInputs"/>, e.g. <c>"Purchase.HomeAppreciationPctAnnual"</c>.
+    /// Used by the CLI to wire <c>--sweep</c>.
+    /// </summary>
     public static SensitivityResult SweepByPath(
         ScenarioInputs baseline,
         string dottedPath,
@@ -59,6 +82,10 @@ public static class SensitivitySweep
         return new SensitivityResult(dottedPath, points);
     }
 
+    /// <summary>
+    /// Walks an expression like <c>s => s.A.B.C</c> and returns the property names as a list.
+    /// Strips a leading <c>Convert</c> if the expression returns a non-<c>object</c> type.
+    /// </summary>
     internal static IReadOnlyList<string> ExtractPath(LambdaExpression expr)
     {
         var path = new List<string>();
@@ -79,6 +106,11 @@ public static class SensitivitySweep
         return path;
     }
 
+    /// <summary>
+    /// Returns a new <see cref="ScenarioInputs"/> with one numeric leaf overridden. Walks the
+    /// dotted <paramref name="path"/>, cloning each record level via the compiler-generated
+    /// record clone, then sets the leaf via reflection. The baseline scenario is not mutated.
+    /// </summary>
     internal static ScenarioInputs SetDoubleValue(ScenarioInputs root, IReadOnlyList<string> path, double value)
     {
         var clonedRoot = Clone(root);
@@ -103,6 +135,10 @@ public static class SensitivitySweep
         return (ScenarioInputs)clonedRoot;
     }
 
+    /// <summary>
+    /// Invokes the compiler-generated <c>&lt;Clone&gt;$</c> method that every C# record has.
+    /// Used by <see cref="SetDoubleValue"/> to clone-along-the-path without touching the original tree.
+    /// </summary>
     private static object Clone(object source)
     {
         var clone = source.GetType().GetMethod("<Clone>$", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)

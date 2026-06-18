@@ -5,8 +5,32 @@ using HousingAnalysis.Engine.Tax;
 
 namespace HousingAnalysis.Engine.Simulation;
 
+/// <summary>
+/// The core simulation: walks <c>AnalysisYears × 12</c> months and produces a
+/// <see cref="MonthlyLedgerRow"/> per month with every cost line item, balance, and
+/// running total exposed for inspection.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The simulator is symmetric across the buy and rent paths: in any month where one
+/// side pays less than the other, the difference flows to the cheaper side's
+/// side-investment fund. Both funds start with the same liquid capital (the buyer's
+/// is reduced by down payment + closing costs at month 0) and earn the same return.
+/// </para>
+/// <para>
+/// Most of the per-month math lives in <see cref="MonthlyStep"/>. This method is the
+/// orchestrator: maintain the state (home value, mortgage balance, side funds, YTD
+/// tax accumulators), call the helpers, and pack the result into a ledger row.
+/// </para>
+/// </remarks>
 public static class MonthlySimulator
 {
+    /// <summary>
+    /// Runs the simulation. Validates inputs first (throws on invalid scenarios) and
+    /// returns the full month-by-month ledger.
+    /// </summary>
+    /// <param name="s">The scenario to simulate.</param>
+    /// <returns>One <see cref="MonthlyLedgerRow"/> per month, in chronological order.</returns>
     public static IReadOnlyList<MonthlyLedgerRow> Run(ScenarioInputs s)
     {
         s.Validate();
@@ -29,6 +53,8 @@ public static class MonthlySimulator
 
         var mortgageInterestYtd = 0m;
         var propertyTaxYtd = 0m;
+        // Closing costs are paid upfront and appear here so they show up in the cumulative
+        // outflow even though no ledger row exists for month 0.
         var cumulativeBuyerOutflow = s.ClosingCostsAmount;
         var cumulativeRenterOutflow = 0m;
 
@@ -36,6 +62,7 @@ public static class MonthlySimulator
 
         for (var month = 1; month <= totalMonths; month++)
         {
+            // Rent bumps at each lease anniversary, not month-by-month.
             if (month > 1 && (month - 1) % 12 == 0)
                 currentRent = MonthlyStep.EscalateRent(currentRent, s.Rent.AnnualRentIncreasePct);
 
@@ -53,6 +80,7 @@ public static class MonthlySimulator
             mortgageInterestYtd += costs.Interest;
             propertyTaxYtd += costs.PropertyTax;
 
+            // December: settle the federal itemize-vs-standard credit and reset YTD accumulators.
             var taxBenefitCredited = 0m;
             if (month % 12 == 0)
             {
@@ -67,6 +95,8 @@ public static class MonthlySimulator
             buyerSide = MonthlyStep.ApplyMonthlyInvestmentGrowth(buyerSide, rates.InvestmentReturn, buyerContribution);
             renterSide = MonthlyStep.ApplyMonthlyInvestmentGrowth(renterSide, rates.InvestmentReturn, renterContribution);
 
+            // December: dividend tax drag is applied AFTER this month's contribution so the
+            // contribution itself isn't taxed before it's even invested for a full year.
             decimal buyerDividendDrag = 0m, renterDividendDrag = 0m;
             if (month % 12 == 0)
             {
@@ -81,6 +111,8 @@ public static class MonthlySimulator
             homeValue = Money.Round(homeValueStart * (1m + rates.Appreciation));
             var mortgageBalanceEnd = month > termMonths ? 0m : amort.RemainingBalance;
             var buyerEquity = homeValue - mortgageBalanceEnd;
+            // Mark-to-market exit value: subtract selling costs but DON'T apply §121 / cap-gains
+            // tax here (that only happens at horizon end via SimulationResult.Build).
             var buyerNetIfSold = Money.Round(homeValue * sellingCostFactor) - mortgageBalanceEnd + buyerSide;
 
             cumulativeBuyerOutflow += buyerNetOutflow;

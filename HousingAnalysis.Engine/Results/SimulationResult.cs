@@ -1,34 +1,90 @@
-﻿using HousingAnalysis.Engine.Common;
+using HousingAnalysis.Engine.Common;
 using HousingAnalysis.Engine.Inputs;
 using HousingAnalysis.Engine.Simulation;
 using HousingAnalysis.Engine.Tax;
 
 namespace HousingAnalysis.Engine.Results;
 
+/// <summary>
+/// End-to-end output of running a scenario: the original inputs, the full monthly
+/// ledger, the annual roll-up, and the headline metrics (after-tax final wealth on
+/// both sides, break-even month, totals, home-sale tax detail).
+/// </summary>
+/// <remarks>
+/// Construct via <see cref="Build"/>; the constructor takes the simulator's monthly
+/// ledger and derives everything else, including the annual roll-up and the §121
+/// cap-gains math at the horizon.
+/// </remarks>
 public sealed record SimulationResult
 {
+    /// <summary>The scenario that produced this result.</summary>
     public required ScenarioInputs Inputs { get; init; }
+
+    /// <summary>Full month-by-month ledger.</summary>
     public required IReadOnlyList<MonthlyLedgerRow> Monthly { get; init; }
+
+    /// <summary>Calendar-year aggregation of <see cref="Monthly"/>.</summary>
     public required IReadOnlyList<AnnualSummaryRow> Annual { get; init; }
 
+    /// <summary>
+    /// Buyer's net wealth at horizon end, AFTER applying cap-gains tax on side investments
+    /// and §121-adjusted cap-gains tax on the home (when <see cref="HorizonInputs.SellAtHorizon"/> is true).
+    /// </summary>
     public required decimal BuyerFinalNetWealth { get; init; }
+
+    /// <summary>Renter's net wealth at horizon end, after cap-gains tax on the side investment.</summary>
     public required decimal RenterFinalNetWealth { get; init; }
+
+    /// <summary>Buyer minus renter final wealth. Positive ⇒ buying wins; negative ⇒ renting wins.</summary>
     public required decimal FinalDelta { get; init; }
+
+    /// <summary>
+    /// First month at which the buyer's mark-to-market net wealth catches up to or surpasses
+    /// the renter's, or <c>null</c> if the buyer never gets ahead within the horizon.
+    /// Uses the mark-to-market wealth (sale-cost-adjusted, no cap-gains tax) for the
+    /// per-month comparison.
+    /// </summary>
     public required int? BreakEvenMonth { get; init; }
+
+    /// <summary>Sum of <see cref="MonthlyLedgerRow.BuyerNetOutflow"/> across the horizon plus initial closing costs.</summary>
     public required decimal TotalBuyerOutflow { get; init; }
+
+    /// <summary>Sum of <see cref="MonthlyLedgerRow.RenterOutflow"/> across the horizon.</summary>
     public required decimal TotalRenterOutflow { get; init; }
+
+    /// <summary>
+    /// Total dollars spent on ownership that DON'T build equity: interest, property tax,
+    /// insurance, HOA, maintenance, PMI, improvements (net of tax credit), plus closing
+    /// costs and (if selling) selling costs + home cap-gains tax.
+    /// </summary>
     public required decimal TotalUnrecoverableOwnershipCosts { get; init; }
 
+    /// <summary>Sale proceeds minus <see cref="ScenarioInputs.HomeCostBasis"/> at horizon end. Zero when not selling.</summary>
     public required decimal HomeRealizedGain { get; init; }
+
+    /// <summary>Portion of <see cref="HomeRealizedGain"/> sheltered by §121. Caps at <see cref="ScenarioInputs.Section121Exclusion"/>.</summary>
     public required decimal Section121ExclusionApplied { get; init; }
+
+    /// <summary>Realized gain remaining after §121 — the portion subject to cap-gains tax.</summary>
     public required decimal HomeTaxableGain { get; init; }
+
+    /// <summary>Cap-gains tax charged on the home at sale: <see cref="HomeTaxableGain"/> × LTCG rate.</summary>
     public required decimal HomeCapGainsTax { get; init; }
 
+    /// <summary>
+    /// Builds the full result from a freshly-simulated monthly ledger. Computes the annual
+    /// roll-up, applies cap-gains tax to both side funds and (with §121) to the home sale,
+    /// scans the ledger for the break-even month, and totals unrecoverable ownership costs.
+    /// </summary>
+    /// <param name="inputs">The scenario inputs that produced <paramref name="monthly"/>.</param>
+    /// <param name="monthly">The simulator's output. Must be non-empty.</param>
     public static SimulationResult Build(ScenarioInputs inputs, IReadOnlyList<MonthlyLedgerRow> monthly)
     {
         var annual = RollUpAnnual(monthly);
         var last = monthly[^1];
 
+        // Side-fund cap-gains tax needs total contributions (initial deposit + everything
+        // routed into the fund over time) to compute the gain portion.
         var buyerContrib = monthly.Sum(m => m.BuyerContributionToSide);
         var renterContrib = monthly.Sum(m => m.RenterContributionToSide);
 
@@ -42,6 +98,8 @@ public sealed record SimulationResult
         var buyerInvAfterTax = AfterCapGains(last.BuyerSideInvestment, buyerContribTotal, capGainsRate);
         var renterInvAfterTax = AfterCapGains(last.RenterSideInvestment, renterContribTotal, capGainsRate);
 
+        // Home sale: apply selling cost haircut, then §121 cap-gains math. If the user
+        // chose "stay forever" (SellAtHorizon=false), skip the sale entirely (no costs, no tax).
         var sellAtHorizon = inputs.Horizon.SellAtHorizon;
         var sellingFactor = sellAtHorizon
             ? 1m - (decimal)(inputs.Purchase.SellingCostsPctOfPrice / 100.0)
@@ -67,6 +125,8 @@ public sealed record SimulationResult
         var buyerFinal = homeNetOfSale + buyerInvAfterTax;
         var renterFinal = renterInvAfterTax;
 
+        // Break-even uses the per-row mark-to-market value (sale-cost-adjusted but no
+        // cap-gains tax) so the comparison is consistent across months without a sale event.
         int? breakEven = null;
         for (var i = 0; i < monthly.Count; i++)
         {
@@ -102,6 +162,10 @@ public sealed record SimulationResult
         };
     }
 
+    /// <summary>
+    /// Computes after-tax balance of a side-investment fund: taxes only the portion above
+    /// the total contributions. Returns the original balance if there is no gain.
+    /// </summary>
     private static decimal AfterCapGains(decimal balance, decimal contributions, decimal capGainsRate)
     {
         var gain = balance - contributions;
@@ -109,6 +173,7 @@ public sealed record SimulationResult
         return balance - Money.Round(gain * capGainsRate);
     }
 
+    /// <summary>Groups monthly rows by year and aggregates cost line items + end-of-year snapshots.</summary>
     private static IReadOnlyList<AnnualSummaryRow> RollUpAnnual(IReadOnlyList<MonthlyLedgerRow> monthly)
     {
         var rows = new List<AnnualSummaryRow>();

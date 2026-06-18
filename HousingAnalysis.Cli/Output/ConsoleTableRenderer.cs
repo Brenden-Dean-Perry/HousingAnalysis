@@ -4,8 +4,13 @@ using HousingAnalysis.Engine.Simulation;
 
 namespace HousingAnalysis.Cli.Output;
 
+/// <summary>
+/// Renders <see cref="SimulationResult"/> and related types as ASCII tables to <see cref="Console"/>.
+/// Pulls column definitions from <see cref="LedgerColumns"/> so the table layout matches the CSV export.
+/// </summary>
 public static class ConsoleTableRenderer
 {
+    /// <summary>Writes a 6-line scenario header (name, horizon, home, rent, investment assumptions).</summary>
     public static void RenderHeader(SimulationResult result)
     {
         Console.WriteLine();
@@ -17,18 +22,21 @@ public static class ConsoleTableRenderer
         Console.WriteLine();
     }
 
+    /// <summary>Renders the annual summary table (one row per year).</summary>
     public static void RenderAnnual(IReadOnlyList<AnnualSummaryRow> annual)
     {
         Console.WriteLine("Annual summary (mark-to-market, sale-cost-adjusted wealth):");
         PrintTable(LedgerColumns.Annual, annual);
     }
 
+    /// <summary>Renders the full monthly ledger. Verbose — only invoked when the user passes <c>--monthly</c>.</summary>
     public static void RenderMonthly(IReadOnlyList<MonthlyLedgerRow> monthly)
     {
         Console.WriteLine("Monthly ledger:");
         PrintTable(LedgerColumns.Monthly, monthly);
     }
 
+    /// <summary>Renders the final-result block: wealths, delta, break-even, totals, and home-sale tax detail.</summary>
     public static void RenderFinal(SimulationResult result)
     {
         Console.WriteLine();
@@ -51,6 +59,7 @@ public static class ConsoleTableRenderer
         Console.WriteLine();
     }
 
+    /// <summary>Renders a sensitivity sweep result as a table (one row per swept value).</summary>
     public static void RenderSensitivity(SensitivityResult sweep)
     {
         Console.WriteLine();
@@ -66,8 +75,14 @@ public static class ConsoleTableRenderer
         PrintTable(columns, sweep.Points);
     }
 
+    /// <summary>Formats a decimal as a right-padded "$1,234" — used inside the header and final-result blocks.</summary>
     private static string M(decimal v) => v.ToString("N0", Column.Inv);
 
+    /// <summary>
+    /// Generic table printer used by every render method. Computes column widths in a
+    /// first pass, then writes header + dashed separator + rows. Cells are right-aligned
+    /// since they are predominantly numeric.
+    /// </summary>
     private static void PrintTable<T>(IReadOnlyList<Column<T>> columns, IReadOnlyList<T> rows)
     {
         var widths = new int[columns.Count];
